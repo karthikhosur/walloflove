@@ -8,7 +8,7 @@ import { InviteByEmailForm } from "@/components/invite-by-email-form";
 import { Share2, Upload, Mail, QrCode, Link as LinkIcon } from "lucide-react";
 
 interface CollectPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export default async function CollectPage({ params }: CollectPageProps) {
@@ -18,9 +18,11 @@ export default async function CollectPage({ params }: CollectPageProps) {
     redirect("/auth/signin");
   }
 
+  const { slug } = await params;
+
   const space = await prisma.space.findFirst({
     where: {
-      slug: params.slug,
+      slug: slug,
       userId: session.user.id,
     },
   });

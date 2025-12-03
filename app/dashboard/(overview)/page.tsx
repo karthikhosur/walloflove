@@ -97,13 +97,15 @@ export default async function DashboardOverview() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-gray-900 via-gray-800 to-gray-700 bg-clip-text text-transparent">
+            Dashboard
+          </h1>
+          <p className="text-muted-foreground mt-2">
             Welcome back! Here's an overview of your testimonials.
           </p>
         </div>
         <Link href="/dashboard/spaces/new">
-          <Button>
+          <Button size="lg" className="shadow-md hover:shadow-lg transition-shadow">
             <Plus className="h-4 w-4 mr-2" />
             New Space
           </Button>
@@ -112,62 +114,70 @@ export default async function DashboardOverview() {
 
       {/* Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="hover:shadow-md transition-shadow duration-200 border-l-4 border-l-blue-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Spaces</CardTitle>
-            <Eye className="h-4 w-4 text-muted-foreground" />
+            <div className="p-2 bg-blue-500/10 rounded-lg">
+              <Eye className="h-4 w-4 text-blue-500" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalSpaces}</div>
-            <p className="text-xs text-muted-foreground">
-              Active testimonial collections
+            <div className="text-3xl font-bold">{totalSpaces}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Active collections
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-md transition-shadow duration-200 border-l-4 border-l-green-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Testimonials</CardTitle>
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+            <div className="p-2 bg-green-500/10 rounded-lg">
+              <MessageSquare className="h-4 w-4 text-green-500" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalTestimonials}</div>
-            <p className="text-xs text-muted-foreground">
-              {approvedTestimonials} approved
+            <div className="text-3xl font-bold">{totalTestimonials}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              <span className="text-green-600 font-medium">{approvedTestimonials}</span> approved
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-md transition-shadow duration-200 border-l-4 border-l-yellow-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pending Review</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+            <div className="p-2 bg-yellow-500/10 rounded-lg">
+              <Clock className="h-4 w-4 text-yellow-500" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingTestimonials}</div>
-            <p className="text-xs text-muted-foreground">
-              Awaiting your approval
+            <div className="text-3xl font-bold">{pendingTestimonials}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Awaiting approval
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover:shadow-md transition-shadow duration-200 border-l-4 border-l-purple-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Video Credits</CardTitle>
-            <Video className="h-4 w-4 text-muted-foreground" />
+            <div className="p-2 bg-purple-500/10 rounded-lg">
+              <Video className="h-4 w-4 text-purple-500" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{user?.videoCredits || 0}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-3xl font-bold">{user?.videoCredits || 0}</div>
+            <p className="text-xs text-muted-foreground mt-1">
               {videoTestimonials} video testimonials
             </p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         {/* Recent Spaces */}
-        <Card>
+        <Card className="hover:shadow-md transition-shadow duration-200">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Recent Spaces</CardTitle>
@@ -201,17 +211,17 @@ export default async function DashboardOverview() {
                     href={`/dashboard/spaces/${space.slug}`}
                     className="block"
                   >
-                    <div className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent transition-colors">
+                    <div className="flex items-center justify-between p-4 rounded-xl border hover:border-primary/50 hover:bg-accent/50 transition-all duration-200">
                       <div className="flex items-center gap-3">
                         {space.logo ? (
                           <img
                             src={space.logo}
                             alt={space.name}
-                            className="w-10 h-10 rounded-lg object-cover"
+                            className="w-12 h-12 rounded-lg object-cover"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                            <span className="text-lg font-semibold">
+                          <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <span className="text-lg font-semibold text-primary">
                               {space.name.charAt(0)}
                             </span>
                           </div>
@@ -235,7 +245,7 @@ export default async function DashboardOverview() {
         </Card>
 
         {/* Recent Testimonials */}
-        <Card>
+        <Card className="hover:shadow-md transition-shadow duration-200">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Recent Testimonials</CardTitle>
@@ -260,7 +270,7 @@ export default async function DashboardOverview() {
                 {recentTestimonials.map((testimonial) => (
                   <div
                     key={testimonial.id}
-                    className="p-3 rounded-lg border space-y-2"
+                    className="p-4 rounded-xl border hover:border-primary/50 hover:bg-accent/50 transition-all duration-200 space-y-2"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
@@ -316,7 +326,7 @@ export default async function DashboardOverview() {
 
       {/* Quick Actions */}
       {pendingTestimonials > 0 && (
-        <Card className="border-yellow-200 bg-yellow-50">
+        <Card className="border-yellow-200 bg-gradient-to-r from-yellow-50 to-amber-50">
           <CardHeader>
             <CardTitle className="text-yellow-900">Action Required</CardTitle>
             <CardDescription className="text-yellow-700">
@@ -325,7 +335,7 @@ export default async function DashboardOverview() {
           </CardHeader>
           <CardContent>
             <Link href="/dashboard/spaces">
-              <Button variant="default">
+              <Button className="bg-yellow-600 hover:bg-yellow-700">
                 <CheckCircle2 className="h-4 w-4 mr-2" />
                 Review Testimonials
               </Button>

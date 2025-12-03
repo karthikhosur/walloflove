@@ -4,7 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { QuestionBuilder } from "@/components/questions/QuestionBuilder";
 
 interface FormPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export default async function FormPage({ params }: FormPageProps) {
@@ -14,9 +14,11 @@ export default async function FormPage({ params }: FormPageProps) {
     redirect("/auth/signin");
   }
 
+  const { slug } = await params;
+
   const space = await prisma.space.findFirst({
     where: {
-      slug: params.slug,
+      slug: slug,
       userId: session.user.id,
     },
   });

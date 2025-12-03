@@ -5,7 +5,7 @@ import { SpaceNavigation } from "../../../../components/space-navigation";
 
 interface SpaceLayoutProps {
   children: React.ReactNode;
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export default async function SpaceLayout({ children, params }: SpaceLayoutProps) {
@@ -15,9 +15,11 @@ export default async function SpaceLayout({ children, params }: SpaceLayoutProps
     redirect("/auth/signin");
   }
 
+  const { slug } = await params;
+
   const space = await prisma.space.findFirst({
     where: {
-      slug: params.slug,
+      slug: slug,
       userId: session.user.id,
     },
     select: {
@@ -57,7 +59,7 @@ export default async function SpaceLayout({ children, params }: SpaceLayoutProps
       </div>
 
       {/* Tab Navigation */}
-      <SpaceNavigation slug={params.slug} />
+      <SpaceNavigation slug={slug} />
 
       {/* Page Content */}
       <div>{children}</div>

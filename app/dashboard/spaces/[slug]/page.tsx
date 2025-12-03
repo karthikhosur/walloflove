@@ -8,8 +8,8 @@ import Link from "next/link";
 import { Plus, MessageSquare, CheckCircle2, Clock, XCircle } from "lucide-react";
 
 interface SpaceTestimonialsPageProps {
-  params: { slug: string };
-  searchParams: { status?: string; type?: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ status?: string; type?: string }>;
 }
 
 export default async function SpaceTestimonialsPage({
@@ -22,9 +22,12 @@ export default async function SpaceTestimonialsPage({
     redirect("/auth/signin");
   }
 
+  const { slug } = await params;
+  const search = await searchParams;
+
   const space = await prisma.space.findFirst({
     where: {
-      slug: params.slug,
+      slug: slug,
       userId: session.user.id,
     },
   });
@@ -34,8 +37,8 @@ export default async function SpaceTestimonialsPage({
   }
 
   // Build filter conditions
-  const statusFilter = searchParams.status || "all";
-  const typeFilter = searchParams.type || "all";
+  const statusFilter = search.status || "all";
+  const typeFilter = search.type || "all";
 
   const whereCondition: any = {
     spaceId: space.id,
@@ -85,7 +88,7 @@ export default async function SpaceTestimonialsPage({
           </CardContent>
         </Card>
 
-        <Link href={`/dashboard/spaces/${params.slug}?status=approved`}>
+        <Link href={`/dashboard/spaces/${slug}?status=approved`}>
           <Card className="cursor-pointer hover:bg-accent transition-colors">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Approved</CardTitle>
@@ -100,7 +103,7 @@ export default async function SpaceTestimonialsPage({
           </Card>
         </Link>
 
-        <Link href={`/dashboard/spaces/${params.slug}?status=pending`}>
+        <Link href={`/dashboard/spaces/${slug}?status=pending`}>
           <Card className="cursor-pointer hover:bg-accent transition-colors">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Pending</CardTitle>
@@ -115,7 +118,7 @@ export default async function SpaceTestimonialsPage({
           </Card>
         </Link>
 
-        <Link href={`/dashboard/spaces/${params.slug}?status=rejected`}>
+        <Link href={`/dashboard/spaces/${slug}?status=rejected`}>
           <Card className="cursor-pointer hover:bg-accent transition-colors">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Rejected</CardTitle>
@@ -145,7 +148,7 @@ export default async function SpaceTestimonialsPage({
                 Manage and moderate your customer testimonials
               </CardDescription>
             </div>
-            <Link href={`/dashboard/spaces/${params.slug}/collect`}>
+            <Link href={`/dashboard/spaces/${slug}/collect`}>
               <Button>
                 <Plus className="h-4 w-4 mr-2" />
                 Collect More
@@ -156,7 +159,7 @@ export default async function SpaceTestimonialsPage({
         <CardContent>
           <TestimonialsList
             testimonials={testimonials}
-            spaceSlug={params.slug}
+            spaceSlug={slug}
             spaceId={space.id}
           />
         </CardContent>

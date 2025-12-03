@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 interface AnalyticsPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export default async function AnalyticsPage({ params }: AnalyticsPageProps) {
@@ -23,9 +23,11 @@ export default async function AnalyticsPage({ params }: AnalyticsPageProps) {
     redirect("/auth/signin");
   }
 
+  const { slug } = await params;
+
   const space = await prisma.space.findFirst({
     where: {
-      slug: params.slug,
+      slug: slug,
       userId: session.user.id,
     },
   });

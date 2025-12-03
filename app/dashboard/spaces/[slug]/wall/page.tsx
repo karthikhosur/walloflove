@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 
 interface WallPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
-export default function WallPage({ params }: WallPageProps) {
+export default async function WallPage({ params }: WallPageProps) {
+  const { slug } = await params;
   // Redirect to the existing wall-builder page
-  redirect(`/dashboard/spaces/${params.slug}/wall-builder`);
+  redirect(`/dashboard/spaces/${slug}/wall-builder`);
 }

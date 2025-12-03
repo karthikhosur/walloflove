@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { Header, DashboardSidebar } from "@/components/layout";
+import { DashboardSidebar } from "@/components/layout";
 
 export default async function DashboardLayout({
   children,
@@ -14,16 +14,15 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      <Header variant="dashboard" session={session} />
-      <div className="flex">
-        <DashboardSidebar />
-        <main className="flex-1 p-8">
+    <div className="flex h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 overflow-hidden">
+      <DashboardSidebar session={session} />
+      <main className="flex-1 overflow-y-auto">
+        <div className="p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

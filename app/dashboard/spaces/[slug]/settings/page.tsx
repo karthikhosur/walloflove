@@ -4,7 +4,7 @@ import { redirect, notFound } from "next/navigation";
 import { SpaceSettingsForm } from "@/components/space-settings-form";
 
 interface SettingsPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export default async function SettingsPage({ params }: SettingsPageProps) {
@@ -14,9 +14,11 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
     redirect("/auth/signin");
   }
 
+  const { slug } = await params;
+
   const space = await prisma.space.findFirst({
     where: {
-      slug: params.slug,
+      slug: slug,
       userId: session.user.id,
     },
   });

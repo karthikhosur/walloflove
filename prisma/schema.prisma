@@ -1,0 +1,447 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model for authentication
+model User {
+  id                String            @id @default(cuid())
+  email             String            @unique
+  name              String?
+  password          String?
+  profilePhoto      String?
+  companyName       String?
+  timezone          String            @default("UTC")
+  language          String            @default("en")
+  emailNotifications Boolean          @default(true)
+  twoFactorEnabled  Boolean           @default(false)
+  videoCredits      Int               @default(0)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  spaces            Space[]
+  teamMemberships   TeamMember[]
+  creditTransactions CreditTransaction[]
+  notifications     Notification[]
+
+  @@index([email])
+}
+
+// Team member for collaborative access
+model TeamMember {
+  id        String         @id @default(cuid())
+  userId    String
+  spaceId   String
+  role      TeamRole       @default(VIEWER)
+  invitedBy String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space     Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, spaceId])
+  @@index([spaceId])
+}
+
+// Space model - represents a project/product collecting testimonials
+model Space {
+  id                    String        @id @default(cuid())
+  name                  String
+  slug                  String        @unique
+  logo                  String?
+  headerTitle           String?
+  customMessage         String?
+  thankYouMessage       String?
+  videoIntroUrl         String?
+  collectStarRating     Boolean       @default(true)
+  primaryColor          String        @default("#000000")
+  language              String        @default("en")
+
+  // Collection settings
+  collectionType        CollectionType @default(BOTH)
+  status                SpaceStatus   @default(ACTIVE)
+  autoApprove           Boolean       @default(false)
+  enableSpamProtection  Boolean       @default(true)
+  videoDurationLimit    Int           @default(120) // seconds
+
+  // Notification settings
+  notificationEmail     String?
+  emailOnNewTestimonial Boolean       @default(true)
+
+  // Social proof
+  showSocialProofCounter Boolean      @default(true)
+
+  // Custom domain
+  customDomain          String?
+
+  // Analytics
+  pageViews             Int           @default(0)
+  conversionRate        Float?
+
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  userId                String
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions             Question[]
+  testimonials          Testimonial[]
+  wallOfLove            WallOfLove?
+  teamMembers           TeamMember[]
+  analytics             SpaceAnalytics[]
+  invitations           Invitation[]
+
+  @@index([userId])
+  @@index([slug])
+  @@index([status])
+}
+
+// Question model - customizable questions for testimonial form
+model Question {
+  id           String       @id @default(cuid())
+  question     String
+  type         QuestionType @default(TEXT)
+  options      Json?        // For multiple choice questions
+  order        Int
+  required     Boolean      @default(false)
+  enabled      Boolean      @default(true)
+  placeholder  String?
+  spaceId      String
+  space        Space        @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([spaceId])
+  @@index([order])
+}
+
+// Invitation model - tracks testimonial requests
+model Invitation {
+  id                String            @id @default(cuid())
+  token             String            @unique @default(cuid())
+
+  // Recipient info
+  recipientName     String?
+  recipientEmail    String
+
+  // Source tracking
+  source            InvitationSource  @default(EMAIL)
+  sourceMetadata    Json?             // Extra tracking data (campaign ID, etc.)
+
+  // Personalization
+  customMessage     String?           @db.Text
+
+  // Status tracking
+  status            InvitationStatus  @default(SENT)
+  sentAt            DateTime          @default(now())
+  viewedAt          DateTime?
+  respondedAt       DateTime?
+
+  // Links to relationships
+  spaceId           String
+  testimonialId     String?           @unique
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  space             Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  testimonial       Testimonial?      @relation(fields: [testimonialId], references: [id])
+
+  @@index([spaceId])
+  @@index([token])
+  @@index([recipientEmail])
+  @@index([status])
+  @@index([sentAt])
+}
+
+// Testimonial model - submitted testimonials
+model Testimonial {
+  id                String            @id @default(cuid())
+  type              TestimonialType   @default(TEXT)
+  content           String            @db.Text
+
+  // Video specific
+  videoUrl          String?
+  videoThumbnail    String?
+  videoDuration     Int?              // seconds
+  videoProcessed    Boolean           @default(false)
+  transcript        String?           @db.Text
+
+  // Rating and metadata
+  rating            Int?
+  customerName      String
+  customerEmail     String
+  customerPhoto     String?
+  customerTitle     String?
+  customerCompany   String?
+  customerWebsite   String?
+  socialTwitter     String?
+  socialLinkedin    String?
+
+  // Status and moderation
+  status            TestimonialStatus @default(PENDING)
+  isLiked           Boolean           @default(false)
+  isFeatured        Boolean           @default(false)
+  isArchived        Boolean           @default(false)
+  permissionGiven   Boolean           @default(false)
+
+  // Internal notes and tags
+  internalNotes     String?           @db.Text
+  tags              String[]
+
+  // Custom answers
+  extraAnswers      Json?
+
+  // Credit tracking
+  creditDeducted    Boolean           @default(false)
+
+  // Import tracking
+  importSource      ImportSource?
+  importUrl         String?           // Original URL for social imports
+  importedAt        DateTime?
+  importMetadata    Json?             // Store original post/email data
+
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  approvedAt        DateTime?
+  spaceId           String
+  space             Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  wallInclusions    WallInclusion[]
+  invitation        Invitation?
+
+  @@index([spaceId])
+  @@index([status])
+  @@index([isLiked])
+  @@index([isFeatured])
+  @@index([isArchived])
+  @@index([createdAt])
+  @@index([rating])
+  @@index([importSource])
+}
+
+// Wall of Love configuration
+model WallOfLove {
+  id                String          @id @default(cuid())
+  title             String          @default("Wall of Love")
+  theme             WallTheme       @default(LIGHT)
+  layout            WidgetLayout    @default(GRID)
+
+  // Display settings
+  maxTestimonials   Int             @default(20)
+  columns           Int             @default(3)
+  showOnlyLiked     Boolean         @default(false)
+  showOnlyFeatured  Boolean         @default(false)
+  filterByTags      String[]
+
+  // Styling
+  backgroundColor   String          @default("#ffffff")
+  textColor         String          @default("#000000")
+  cardBackground    String          @default("#ffffff")
+  borderRadius      Int             @default(8)
+  shadowDepth       String          @default("md")
+  starColor         String          @default("#fbbf24")
+
+  // Display options
+  showCompanyLogos  Boolean         @default(true)
+  showDates         Boolean         @default(true)
+  showRatings       Boolean         @default(true)
+  autoPlayVideos    Boolean         @default(false)
+
+  // Custom CSS
+  customCSS         String?         @db.Text
+
+  // Public page
+  publicPageEnabled Boolean         @default(true)
+  publicPageSlug    String?         @unique
+  seoTitle          String?
+  seoDescription    String?
+
+  // Analytics
+  views             Int             @default(0)
+  clicks            Int             @default(0)
+  videoPlays        Int             @default(0)
+
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  spaceId           String          @unique
+  space             Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  inclusions        WallInclusion[]
+
+  @@index([publicPageSlug])
+}
+
+// Join table for testimonials included in wall of love
+model WallInclusion {
+  id             String       @id @default(cuid())
+  testimonialId  String
+  wallOfLoveId   String
+  order          Int?
+  createdAt      DateTime     @default(now())
+  testimonial    Testimonial  @relation(fields: [testimonialId], references: [id], onDelete: Cascade)
+  wallOfLove     WallOfLove   @relation(fields: [wallOfLoveId], references: [id], onDelete: Cascade)
+
+  @@unique([testimonialId, wallOfLoveId])
+  @@index([wallOfLoveId])
+  @@index([order])
+}
+
+// Credit transactions for video testimonials
+model CreditTransaction {
+  id              String            @id @default(cuid())
+  userId          String
+  amount          Int               // Credits purchased/used
+  type            TransactionType
+  description     String
+  stripePaymentId String?
+  price           Float?            // Amount paid in dollars
+  createdAt       DateTime          @default(now())
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// Notifications for users
+model Notification {
+  id        String             @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean            @default(false)
+  actionUrl String?
+  createdAt DateTime           @default(now())
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+}
+
+// Analytics for spaces
+model SpaceAnalytics {
+  id                  String   @id @default(cuid())
+  spaceId             String
+  date                DateTime @default(now())
+  pageViews           Int      @default(0)
+  submissions         Int      @default(0)
+  approvals           Int      @default(0)
+  rejections          Int      @default(0)
+  videoSubmissions    Int      @default(0)
+  textSubmissions     Int      @default(0)
+  averageRating       Float?
+  conversionRate      Float?
+  space               Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, date])
+  @@index([spaceId])
+  @@index([date])
+}
+
+// Enums
+enum TestimonialType {
+  TEXT
+  VIDEO
+  BOTH
+}
+
+enum TestimonialStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SPAM
+}
+
+enum WallTheme {
+  LIGHT
+  DARK
+  GRADIENT
+}
+
+enum WidgetLayout {
+  GRID
+  MASONRY
+  CAROUSEL
+  LIST
+  SINGLE
+}
+
+enum TeamRole {
+  VIEWER
+  EDITOR
+  ADMIN
+}
+
+enum QuestionType {
+  TEXT
+  TEXTAREA
+  MULTIPLE_CHOICE
+  CHECKBOX
+  RATING
+  EMAIL
+  URL
+  PHONE
+  DATE
+  NUMBER
+}
+
+enum CollectionType {
+  TEXT
+  VIDEO
+  BOTH
+}
+
+enum SpaceStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum TransactionType {
+  PURCHASE
+  DEDUCTION
+  REFUND
+  BONUS
+}
+
+enum NotificationType {
+  NEW_TESTIMONIAL
+  LOW_CREDITS
+  WEEKLY_SUMMARY
+  APPROVAL_NEEDED
+  SYSTEM
+}
+
+enum InvitationSource {
+  EMAIL
+  LINK
+  QR_CODE
+  SOCIAL_MEDIA
+  EMBED
+  API
+}
+
+enum InvitationStatus {
+  SENT
+  VIEWED
+  RESPONDED
+  EXPIRED
+  BOUNCED
+}
+
+enum ImportSource {
+  TWITTER
+  LINKEDIN
+  FACEBOOK
+  INSTAGRAM
+  EMAIL
+  GOOGLE_REVIEW
+  TRUSTPILOT
+  G2
+  CAPTERRA
+  MANUAL
+}

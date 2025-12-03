@@ -53,52 +53,10 @@ export function ShareTestimonialForm({
     `Hi! 👋\n\nWe'd love to hear about your experience with ${spaceName}. Could you share a quick testimonial?\n\nYour feedback helps us improve and helps others make informed decisions.\n\nThank you! 🙏`
   );
 
-  // State for tracked URLs
-  const [formUrl, setFormUrl] = useState("");
-  const [qrUrl, setQrUrl] = useState("");
-  const [socialUrl, setSocialUrl] = useState("");
-  const [embedUrl, setEmbedUrl] = useState("");
-  const [loadingUrls, setLoadingUrls] = useState(false);
-  const wallUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/${spaceSlug}/wall`;
-
-  // Generate tracked URLs when modal opens
-  React.useEffect(() => {
-    if (isOpen && typeof window !== "undefined") {
-      setLoadingUrls(true);
-      Promise.all([
-        createInvitationLink("LINK").then(url => setFormUrl(url)),
-        createInvitationLink("QR_CODE").then(url => setQrUrl(url)),
-        createInvitationLink("SOCIAL_MEDIA").then(url => setSocialUrl(url)),
-        createInvitationLink("EMBED").then(url => setEmbedUrl(url)),
-      ]).finally(() => setLoadingUrls(false));
-    }
-  }, [isOpen, spaceSlug]);
-
-  const createInvitationLink = async (source: string) => {
-    try {
-      const response = await fetch("/api/invitations/create-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ spaceSlug, source }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error(`Failed to create ${source} invitation:`, errorData);
-        toast.error(`Failed to generate tracked link for ${source}`);
-        // Fallback to generic URL if API fails
-        return `${window.location.origin}/${spaceSlug}/submit`;
-      }
-
-      const data = await response.json();
-      console.log(`Generated ${source} invitation:`, data.link);
-      return data.link;
-    } catch (error) {
-      console.error(`Error creating ${source} invitation:`, error);
-      // Fallback to generic URL
-      return `${window.location.origin}/${spaceSlug}/submit`;
-    }
-  };
+  // Simple URLs without tokens - submission works with just space slug
+  const getOrigin = () => typeof window !== "undefined" ? window.location.origin : "";
+  const formUrl = `${getOrigin()}/${spaceSlug}/submit`;
+  const wallUrl = `${getOrigin()}/${spaceSlug}/wall`;
 
   const handleCopy = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -134,11 +92,10 @@ export function ShareTestimonialForm({
 
   const shareOnSocial = (platform: string) => {
     const text = `Share your experience with ${spaceName}`;
-    const shareUrl = socialUrl || formUrl;
     const urls: Record<string, string> = {
-      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`,
-      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(formUrl)}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(formUrl)}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(formUrl)}`,
     };
 
     window.open(urls[platform], "_blank", "width=600,height=400");
@@ -178,8 +135,8 @@ export function ShareTestimonialForm({
     }
   };
 
-  const embedCode = `<iframe src="${embedUrl || formUrl}" width="100%" height="600" frameborder="0" style="border-radius: 12px;"></iframe>`;
-  const widgetCode = `<script src="${typeof window !== "undefined" ? window.location.origin : ""}/widget.js" data-space="${spaceSlug}"></script>`;
+  const embedCode = `<iframe src="${formUrl}" width="100%" height="600" frameborder="0" style="border-radius: 12px;"></iframe>`;
+  const widgetCode = `<script src="${getOrigin()}/widget.js" data-space="${spaceSlug}"></script>`;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -232,64 +189,41 @@ export function ShareTestimonialForm({
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {loadingUrls ? (
-                  <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    <span className="ml-3 text-sm text-muted-foreground">Generating unique tracking URL...</span>
+                <div className="relative">
+                  <Input
+                    value={formUrl}
+                    readOnly
+                    className="pr-24 rounded-lg font-mono text-sm"
+                  />
+                  <div className="absolute right-1 top-1 flex gap-1">
+                    <Button
+                      size="sm"
+                      variant={copiedId === "form-url" ? "default" : "outline"}
+                      onClick={() => handleCopy(formUrl, "form-url")}
+                      className="rounded-lg"
+                    >
+                      {copiedId === "form-url" ? (
+                        <>
+                          <Check className="w-3 h-3 mr-1" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3 mr-1" />
+                          Copy
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => window.open(formUrl, "_blank")}
+                      className="rounded-lg"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                    </Button>
                   </div>
-                ) : (
-                  <>
-                    <div className="relative">
-                      <Input
-                        value={formUrl}
-                        readOnly
-                        className="pr-24 rounded-lg font-mono text-sm"
-                      />
-                      <div className="absolute right-1 top-1 flex gap-1">
-                        <Button
-                          size="sm"
-                          variant={copiedId === "form-url" ? "default" : "outline"}
-                          onClick={() => handleCopy(formUrl, "form-url")}
-                          className="rounded-lg"
-                        >
-                          {copiedId === "form-url" ? (
-                            <>
-                              <Check className="w-3 h-3 mr-1" />
-                              Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3 mr-1" />
-                              Copy
-                            </>
-                          )}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => window.open(formUrl, "_blank")}
-                          className="rounded-lg"
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-                    {formUrl && formUrl.includes('?token=') && (
-                      <div className="bg-green-50 border border-green-200 p-3 rounded-lg">
-                        <p className="text-xs text-green-700 font-medium">
-                          ✓ This is a unique tracked link. You can see who clicks it and when they submit.
-                        </p>
-                      </div>
-                    )}
-                    {formUrl && !formUrl.includes('?token=') && (
-                      <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
-                        <p className="text-xs text-yellow-700 font-medium">
-                          ⚠️ Warning: This is a generic URL without tracking. Check console for errors.
-                        </p>
-                      </div>
-                    )}
-                  </>
-                )}
+                </div>
               </CardContent>
             </Card>
 
@@ -463,7 +397,7 @@ export function ShareTestimonialForm({
                   <div className="bg-white p-6 rounded-xl border-2">
                     <QRCodeSVG
                       id="qr-code"
-                      value={qrUrl || formUrl}
+                      value={formUrl}
                       size={256}
                       level="H"
                       includeMargin={true}
